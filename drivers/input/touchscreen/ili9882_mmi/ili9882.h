@@ -1028,7 +1028,6 @@ struct ilitek_ts_data {
 	uint32_t report_gesture_key;
 	enum display_state screen_state;
 #ifdef ILI_DOUBLE_TAP_CTRL
-	uint8_t supported_gesture_type;
 	uint8_t sys_gesture_type;
 #else
 	struct ili_sensor_platform_data *sensor_pdata;
