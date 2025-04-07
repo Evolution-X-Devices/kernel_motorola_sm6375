@@ -100,7 +100,7 @@
 #include <linux/msm_drm_notify.h>
 #endif
 
-#ifdef ILI_SENSOR_EN
+#if defined(ILI_SENSOR_EN) && !defined(ILI_DOUBLE_TAP_CTRL)
 #include <linux/sensors.h>
 #endif
 
@@ -846,6 +846,8 @@ enum display_state {
 	SCREEN_OFF,
 	SCREEN_ON,
 };
+
+#ifndef ILI_DOUBLE_TAP_CTRL
 struct ili_sensor_platform_data {
 	struct input_dev *input_sensor_dev;
 	struct sensors_classdev ps_cdev;
@@ -854,6 +856,7 @@ struct ili_sensor_platform_data {
 	struct ilitek_ts_data *data;
 };
 #define REPORT_MAX_COUNT 10000
+#endif
 #endif
 
 struct ilitek_ts_data {
@@ -1027,8 +1030,9 @@ struct ilitek_ts_data {
 #ifdef ILI_DOUBLE_TAP_CTRL
 	uint8_t supported_gesture_type;
 	uint8_t sys_gesture_type;
-#endif
+#else
 	struct ili_sensor_platform_data *sensor_pdata;
+#endif
 #endif
 
 	/* Event for driver test */
