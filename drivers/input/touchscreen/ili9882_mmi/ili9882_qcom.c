@@ -34,7 +34,7 @@ enum touch_state {
 extern int ili_mmi_init(struct ilitek_ts_data *ts_data, bool enable);
 #endif
 
-#ifdef ILI_SENSOR_EN
+#if defined(ILI_SENSOR_EN) && !defined(ILI_DOUBLE_TAP_CTRL)
 static struct sensors_classdev __maybe_unused sensors_touch_cdev = {
 
 	.name = "dt-gesture",
@@ -121,6 +121,9 @@ void ili_input_register(void)
 	}
 
 	/* Gesture keys register */
+#ifdef ILI_DOUBLE_TAP_CTRL
+	input_set_capability(ilits->input, EV_KEY, KEY_WAKEUP);
+#endif
 	input_set_capability(ilits->input, EV_KEY, KEY_POWER);
 	input_set_capability(ilits->input, EV_KEY, KEY_GESTURE_UP);
 	input_set_capability(ilits->input, EV_KEY, KEY_GESTURE_DOWN);
@@ -136,6 +139,9 @@ void ili_input_register(void)
 	input_set_capability(ilits->input, EV_KEY, KEY_GESTURE_C);
 	input_set_capability(ilits->input, EV_KEY, KEY_GESTURE_F);
 
+#ifdef ILI_DOUBLE_TAP_CTRL
+	__set_bit(KEY_WAKEUP, ilits->input->keybit);
+#endif
 	__set_bit(KEY_GESTURE_POWER, ilits->input->keybit);
 	__set_bit(KEY_GESTURE_UP, ilits->input->keybit);
 	__set_bit(KEY_GESTURE_DOWN, ilits->input->keybit);
@@ -634,13 +640,10 @@ static void ilitek_plat_late_resume(struct early_suspend *h)
 #endif
 #endif
 
-#ifdef ILI_SENSOR_EN
+#if defined(ILI_SENSOR_EN) && !defined(ILI_DOUBLE_TAP_CTRL)
 static int ili_sensor_set_enable(struct sensors_classdev *sensors_cdev,
 		unsigned int enable)
 {
-#ifdef ILI_DOUBLE_TAP_CTRL
-	ILI_DBG("double tap ctrl, do nothing\n");
-#else
 	ILI_INFO("Gesture set enable %d!", enable);
 	if (enable == 1) {
 		ilits->should_enable_gesture = true;
@@ -649,7 +652,6 @@ static int ili_sensor_set_enable(struct sensors_classdev *sensors_cdev,
 	} else {
 		ILI_INFO("unknown enable symbol\n");
 	}
-#endif
 	return 0;
 }
 
@@ -677,9 +679,6 @@ static int ili_sensor_init(struct ilitek_ts_data *data)
 	if (data->report_gesture_key) {
 		__set_bit(EV_KEY, sensor_input_dev->evbit);
 		__set_bit(KEY_F1, sensor_input_dev->keybit);
-#ifdef ILI_DOUBLE_TAP_CTRL
-		__set_bit(BTN_TRIGGER_HAPPY6, sensor_input_dev->keybit);
-#endif
 	} else {
 		__set_bit(EV_ABS, sensor_input_dev->evbit);
 		input_set_abs_params(sensor_input_dev, ABS_DISTANCE,
@@ -906,7 +905,7 @@ static int pen_notifier_callback(struct notifier_block *self,
 
 static int ilitek_plat_probe(void)
 {
-#ifdef ILI_SENSOR_EN
+#if defined(ILI_SENSOR_EN) && !defined(ILI_DOUBLE_TAP_CTRL)
 	static bool initialized_sensor;
 #endif
 	ILI_INFO("platform probe\n");
@@ -945,6 +944,9 @@ static int ilitek_plat_probe(void)
 #ifdef ILI_SENSOR_EN
 	//unknown screen state
 	ilits->screen_state = SCREEN_UNKNOWN;
+#endif
+
+#if defined(ILI_SENSOR_EN) && !defined(ILI_DOUBLE_TAP_CTRL)
 	if (!initialized_sensor) {
 #ifdef CONFIG_HAS_WAKELOCK
 		wake_lock_init(&(ilits->gesture_wakelock), WAKE_LOCK_SUSPEND, "dt-wake-lock");
