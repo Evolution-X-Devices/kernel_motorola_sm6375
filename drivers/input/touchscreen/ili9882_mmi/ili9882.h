@@ -1024,6 +1024,10 @@ struct ilitek_ts_data {
 	bool gesture_enabled;
 	uint32_t report_gesture_key;
 	enum display_state screen_state;
+#ifdef ILI_DOUBLE_TAP_CTRL
+	uint8_t supported_gesture_type;
+	uint8_t sys_gesture_type;
+#endif
 	struct mutex state_mutex;
 	struct ili_sensor_platform_data *sensor_pdata;
 #endif
@@ -1256,6 +1260,10 @@ extern void ili_demo_debug_info_id0(u8 *buf, size_t len);
 #ifdef ILI_SET_TOUCH_STATE
 int touch_set_state(int state, int panel_idx);
 int check_touch_state(int *state, int panel_idx);
+#endif
+
+#ifdef ILI_DOUBLE_TAP_CTRL
+void ili_gesture_state_switch(void);
 #endif
 
 static inline void ipio_kfree(void **mem)
