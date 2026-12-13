@@ -1280,9 +1280,15 @@ void ili_report_gesture_mode(u8 *buf, int len)
 			return;
 		}
 		if (ilits->report_gesture_key) {
-			input_report_key(ilits->sensor_pdata->input_sensor_dev, KEY_F1, 1);
+			int key_code = KEY_F1;
+#ifdef ILI_DOUBLE_TAP_CTRL
+			if (GESTURE_DOUBLECLICK == gc->code) {
+				key_code = BTN_TRIGGER_HAPPY6;
+			}
+#endif
+			input_report_key(ilits->sensor_pdata->input_sensor_dev, key_code, 1);
 			input_sync(ilits->sensor_pdata->input_sensor_dev);
-			input_report_key(ilits->sensor_pdata->input_sensor_dev, KEY_F1, 0);
+			input_report_key(ilits->sensor_pdata->input_sensor_dev, key_code, 0);
 			input_sync(ilits->sensor_pdata->input_sensor_dev);
 			++report_cnt;
 		} else {

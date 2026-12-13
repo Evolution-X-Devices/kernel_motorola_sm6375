@@ -638,6 +638,9 @@ static void ilitek_plat_late_resume(struct early_suspend *h)
 static int ili_sensor_set_enable(struct sensors_classdev *sensors_cdev,
 		unsigned int enable)
 {
+#ifdef ILI_DOUBLE_TAP_CTRL
+	ILI_DBG("double tap ctrl, do nothing\n");
+#else
 	ILI_INFO("Gesture set enable %d!", enable);
 	mutex_lock(&ilits->state_mutex);
 	if (enable == 1) {
@@ -648,6 +651,7 @@ static int ili_sensor_set_enable(struct sensors_classdev *sensors_cdev,
 		ILI_INFO("unknown enable symbol\n");
 	}
 	mutex_unlock(&ilits->state_mutex);
+#endif
 	return 0;
 }
 
@@ -675,6 +679,9 @@ static int ili_sensor_init(struct ilitek_ts_data *data)
 	if (data->report_gesture_key) {
 		__set_bit(EV_KEY, sensor_input_dev->evbit);
 		__set_bit(KEY_F1, sensor_input_dev->keybit);
+#ifdef ILI_DOUBLE_TAP_CTRL
+		__set_bit(BTN_TRIGGER_HAPPY6, sensor_input_dev->keybit);
+#endif
 	} else {
 		__set_bit(EV_ABS, sensor_input_dev->evbit);
 		input_set_abs_params(sensor_input_dev, ABS_DISTANCE,
@@ -723,6 +730,33 @@ int ili_sensor_remove(struct ilitek_ts_data *data)
 	data->wakeable = false;
 	data->should_enable_gesture = false;
 	return 0;
+}
+#endif
+
+#ifdef ILI_DOUBLE_TAP_CTRL
+void ili_gesture_state_switch(void)
+{
+	if (ilits->sys_gesture_type) {
+		//gesture enable
+		if (!ilits->should_enable_gesture) {
+			ilits->should_enable_gesture = true;
+
+#ifdef ILI_SET_TOUCH_STATE
+			touch_set_state(TOUCH_LOW_POWER_STATE, TOUCH_PANEL_IDX_PRIMARY);
+#endif
+			ILI_INFO("gesture switch to enable");
+		}
+	}
+	else {
+		//gesture disable
+		if (ilits->should_enable_gesture) {
+			ilits->should_enable_gesture = false;
+#ifdef ILI_SET_TOUCH_STATE
+			touch_set_state(TOUCH_DEEP_SLEEP_STATE, TOUCH_PANEL_IDX_PRIMARY);
+#endif
+			ILI_INFO("gesture switch to disable");
+		}
+	}
 }
 #endif
 

@@ -19,6 +19,16 @@ config TOUCHSCREEN_ILI_9882_MMI_ENABLE_DOUBLE_TAP
 
 	  If unsure, say N.
 
+config TOUCHSCREEN_ILI_9882_MMI_USES_DOUBLE_TAP_CTRL
+	bool "Ilitek Touchscreen Driver 9882 MMI Double tap control"
+	depends on TOUCHSCREEN_ILI_9882_MMI_ENABLE_DOUBLE_TAP
+	default n
+	help
+	  Say Y here if you want to control double tap from userspace
+	  through the touchscreen gesture node on Ilitek 9882 MMI.
+
+	  If unsure, say N.
+
 config TOUCHSCREEN_ILI_9882_MMI_NOTIFY_TOUCH_STATE
 	bool "Ilitek Touchscreen Driver 9882 MMI Touch state"
 	depends on TOUCHSCREEN_ILI_9882_MMI
