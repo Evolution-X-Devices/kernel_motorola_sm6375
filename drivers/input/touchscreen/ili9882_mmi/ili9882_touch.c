@@ -1236,6 +1236,32 @@ void ili_report_debug_lite_mode(u8 *buf, int len)
 	ilitek_tddi_touch_send_debug_data(buf, len);
 }
 
+#ifdef ILI_DOUBLE_TAP_FILTER
+#define ILI_DOUBLE_TAP_MAX_TIME	(2 * NSEC_PER_SEC)
+
+/*
+ * Some firmwares report a double click gesture for every single tap.
+ * Only accept it as a double tap when a second one arrives within
+ * ILI_DOUBLE_TAP_MAX_TIME of the first.
+ */
+static bool ili_double_tap_filter(void)
+{
+	static bool pending;
+	static ktime_t first_tap_time;
+	ktime_t now = ktime_get_boottime();
+
+	if (pending && !ktime_after(now,
+			ktime_add(first_tap_time, ILI_DOUBLE_TAP_MAX_TIME))) {
+		pending = false;
+		return true;
+	}
+
+	pending = true;
+	first_tap_time = now;
+	return false;
+}
+#endif
+
 void ili_report_gesture_mode(u8 *buf, int len)
 {
 	int lu_x = 0, lu_y = 0, rd_x = 0, rd_y = 0, score = 0;
@@ -1284,6 +1310,12 @@ void ili_report_gesture_mode(u8 *buf, int len)
 		if (ilits->report_gesture_key) {
 			int key_code = KEY_F1;
 			if (GESTURE_DOUBLECLICK == gc->code) {
+#ifdef ILI_DOUBLE_TAP_FILTER
+				if (!ili_double_tap_filter()) {
+					ILI_INFO("first tap, waiting for second one\n");
+					return;
+				}
+#endif
 				key_code = KEY_WAKEUP;
 			}
 			input_report_key(input, key_code, 1);

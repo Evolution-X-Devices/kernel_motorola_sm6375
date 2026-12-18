@@ -29,6 +29,17 @@ config TOUCHSCREEN_ILI_9882_MMI_USES_DOUBLE_TAP_CTRL
 
 	  If unsure, say N.
 
+config TOUCHSCREEN_ILI_9882_MMI_DOUBLE_TAP_FILTER
+	bool "Ilitek Touchscreen Driver 9882 MMI double tap software filter"
+	depends on TOUCHSCREEN_ILI_9882_MMI_USES_DOUBLE_TAP_CTRL
+	default n
+	help
+	  Say Y here if the touch firmware reports a double click gesture
+	  for every single tap. The driver will then only report the wakeup
+	  key after two gestures are received within a short time window.
+
+	  If unsure, say N.
+
 config TOUCHSCREEN_ILI_9882_MMI_NOTIFY_TOUCH_STATE
 	bool "Ilitek Touchscreen Driver 9882 MMI Touch state"
 	depends on TOUCHSCREEN_ILI_9882_MMI
