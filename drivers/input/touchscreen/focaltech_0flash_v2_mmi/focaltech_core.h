@@ -67,7 +67,7 @@
 #include <linux/power_supply.h>
 #endif
 
-#if defined(FOCALTECH_SENSOR_EN)
+#if defined(FOCALTECH_SENSOR_EN) && !defined(FTS_DOUBLE_TAP_CTRL)
 #include <linux/sensors.h>
 #endif
 #ifdef FOCALTECH_CONFIG_PANEL_NOTIFICATIONS
@@ -175,7 +175,7 @@ struct ts_event {
     int area;
 };
 
-#if defined(FOCALTECH_SENSOR_EN)
+#if defined(FOCALTECH_SENSOR_EN) && !defined(FTS_DOUBLE_TAP_CTRL)
 struct focaltech_sensor_platform_data {
     struct input_dev *input_sensor_dev;
     struct sensors_classdev ps_cdev;
@@ -247,7 +247,9 @@ struct fts_ts_data {
     bool wakeable;
     enum display_state screen_state;
     struct mutex state_mutex;
+#ifndef FTS_DOUBLE_TAP_CTRL
     struct focaltech_sensor_platform_data *sensor_pdata;
+#endif
 #endif
 
     u8 pen_etype;

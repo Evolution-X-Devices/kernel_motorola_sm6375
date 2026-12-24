@@ -1765,6 +1765,32 @@ static ssize_t timestamp_show(struct device *dev,
 }
 #endif
 
+#ifdef FTS_DOUBLE_TAP_CTRL
+/* gesture: 1 enables double tap to wake, 0 disables it */
+static ssize_t gesture_show(struct device *dev,
+		struct device_attribute *attr, char *buf)
+{
+	return scnprintf(buf, PAGE_SIZE, "%d\n", fts_data->gesture_support);
+}
+
+static ssize_t gesture_store(struct device *dev,
+		struct device_attribute *attr, const char *buf, size_t count)
+{
+	int value;
+
+	if (sscanf(buf, "%d", &value) != 1)
+		return -EINVAL;
+
+	mutex_lock(&fts_data->state_mutex);
+	fts_data->gesture_support = !!value;
+	mutex_unlock(&fts_data->state_mutex);
+
+	FTS_INFO("double tap %s", value ? "enabled" : "disabled");
+
+	return count;
+}
+#endif
+
 static struct device_attribute touchscreen_attributes[] = {
 	__ATTR_RO(path),
 	__ATTR_RO(vendor),
@@ -1775,6 +1801,9 @@ static struct device_attribute touchscreen_attributes[] = {
 	__ATTR_RO(timestamp),
 #endif
 	__ATTR(debug_level_en, S_IRUGO | S_IWUSR | S_IWGRP, debug_level_en_show, debug_level_en_store),
+#ifdef FTS_DOUBLE_TAP_CTRL
+	__ATTR(gesture, S_IRUGO | S_IWUSR | S_IWGRP, gesture_show, gesture_store),
+#endif
 	__ATTR_NULL
 };
 
@@ -1788,14 +1817,15 @@ static int fts_sysfs_class(void *_data, bool create)
 	int i, error = 0;
 	static struct class *touchscreen_class;
 	static struct device *ts_class_dev;
-	dev_t devno;
+	static int minor;
 
 	if (create) {
-		error = alloc_chrdev_region(&devno, 0, 1, FTS_CHIP_NAME);
-		if (error) {
-			pr_err("Alloc input devno failed\n");
-			return error;
-		}
+		minor = input_get_new_minor(data->spi->chip_select,
+						1, false);
+		if (minor < 0)
+			minor = input_get_new_minor(TSDEV_MINOR_BASE,
+					TSDEV_MINOR_MAX, true);
+		pr_info("assigned minor %d\n", minor);
 
 		touchscreen_class = class_create(THIS_MODULE, "touchscreen");
 		if (IS_ERR(touchscreen_class)) {
@@ -1804,13 +1834,13 @@ static int fts_sysfs_class(void *_data, bool create)
 			return error;
 		}
 
-#ifdef FTS_LAST_TIME_EN
+#if defined(FTS_LAST_TIME_EN) || defined(FTS_DOUBLE_TAP_CTRL)
 		ts_class_dev = device_create(touchscreen_class, NULL,
-				devno,
+				MKDEV(INPUT_MAJOR, minor),
 				data, FTS_PRIMARY_NAME);
 #else
 		ts_class_dev = device_create(touchscreen_class, NULL,
-				devno,
+				MKDEV(INPUT_MAJOR, minor),
 				data, FTS_CHIP_NAME);
 #endif
 
@@ -1844,7 +1874,7 @@ static int fts_sysfs_class(void *_data, bool create)
 device_destroy:
 	for (--i; i >= 0; --i)
 		device_remove_file(ts_class_dev, &attrs[i]);
-	device_destroy(touchscreen_class, devno);
+	device_destroy(touchscreen_class, MKDEV(INPUT_MAJOR, minor));
 	ts_class_dev = NULL;
 	class_unregister(touchscreen_class);
 	pr_err("error creating touchscreen class\n");

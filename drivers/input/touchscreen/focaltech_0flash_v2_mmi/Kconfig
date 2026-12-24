@@ -17,6 +17,15 @@ config TOUCHSCREEN_FTS_0FLASH_MMI_V2_ENABLE_DOUBLE_TAP
 	  Say Y here to enable double tap functionality on Focaltech 0flash MMI V2 touch panel.
 	  If unsure, say N.
 
+config TOUCHSCREEN_FTS_0FLASH_MMI_V2_USES_DOUBLE_TAP_CTRL
+	bool "Enable double tap control"
+	depends on TOUCHSCREEN_FTS_0FLASH_MMI_V2_ENABLE_DOUBLE_TAP
+	default n
+	help
+	  Say Y here to control double tap from userspace through the
+	  touchscreen gesture node on Focaltech 0flash MMI V2 touch panel.
+	  If unsure, say N.
+
 config TOUCHSCREEN_FTS_0FLASH_MMI_V2_NOTIFY_TOUCH_STATE
 	bool "Enable touch state"
 	depends on TOUCHSCREEN_FTS_0FLASH_MMI_V2

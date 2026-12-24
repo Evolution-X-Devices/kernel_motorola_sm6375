@@ -103,6 +103,7 @@ static struct wake_lock gesture_wakelock;
 #else
 static struct wakeup_source *gesture_wakelock;
 #endif
+#ifndef FTS_DOUBLE_TAP_CTRL
 static struct sensors_classdev __maybe_unused sensors_touch_cdev = {
     .name = "dt-gesture",
     .vendor = "Focaltech",
@@ -122,6 +123,7 @@ static struct sensors_classdev __maybe_unused sensors_touch_cdev = {
     .sensors_enable = NULL,
     .sensors_poll_delay = NULL,
 };
+#endif
 #endif
 
 /*****************************************************************************
@@ -341,6 +343,16 @@ static void fts_gesture_report(struct input_dev *input_dev, int gesture_id)
             return;
         }
 
+#ifdef FTS_DOUBLE_TAP_CTRL
+        /* report double tap */
+        if (gesture == KEY_GESTURE_U) {
+            input_report_key(input_dev, KEY_WAKEUP, 1);
+            input_sync(input_dev);
+            input_report_key(input_dev, KEY_WAKEUP, 0);
+            input_sync(input_dev);
+            ++report_cnt;
+        }
+#else
         /* report single tap */
         if (gesture == KEY_GESTURE_U) {
             if (fts_data->pdata && fts_data->pdata->report_gesture_key) {
@@ -357,6 +369,7 @@ static void fts_gesture_report(struct input_dev *input_dev, int gesture_id)
                 input_sync(fts_data->sensor_pdata->input_sensor_dev);
             }
         }
+#endif
 
         FTS_INFO("input report: %d", report_cnt);
         if (report_cnt >= REPORT_MAX_COUNT)
@@ -378,7 +391,7 @@ static void fts_gesture_report(struct input_dev *input_dev, int gesture_id)
     }
 }
 
-#ifdef FOCALTECH_SENSOR_EN
+#if defined(FOCALTECH_SENSOR_EN) && !defined(FTS_DOUBLE_TAP_CTRL)
 static int fts_sensor_set_enable(struct sensors_classdev *sensors_cdev,
     unsigned int enable)
 {
@@ -637,6 +650,9 @@ int fts_gesture_init(struct fts_ts_data *ts_data)
 
     FTS_FUNC_ENTER();
     input_set_capability(input_dev, EV_KEY, KEY_POWER);
+#ifdef FTS_DOUBLE_TAP_CTRL
+    input_set_capability(input_dev, EV_KEY, KEY_WAKEUP);
+#endif
     input_set_capability(input_dev, EV_KEY, KEY_GESTURE_U);
     input_set_capability(input_dev, EV_KEY, KEY_GESTURE_UP);
     input_set_capability(input_dev, EV_KEY, KEY_GESTURE_DOWN);
@@ -679,8 +695,12 @@ int fts_gesture_init(struct fts_ts_data *ts_data)
         }
 #endif
 
+#ifdef FTS_DOUBLE_TAP_CTRL
+        initialized_sensor = true;
+#else
         if (!fts_sensor_init(ts_data))
             initialized_sensor = true;
+#endif
 
     }
 #endif
