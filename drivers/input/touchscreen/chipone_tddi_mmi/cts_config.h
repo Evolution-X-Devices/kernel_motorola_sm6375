@@ -86,12 +86,17 @@
 #define GESTURE_RIGHT                       0x24
 
 #define CFG_CTS_NUM_GESTURE             (13u)
+#ifdef CTS_DOUBLE_TAP_CTRL
+#define CFG_CTS_GESTURE_D_TAP_KEY       KEY_WAKEUP
+#else
+#define CFG_CTS_GESTURE_D_TAP_KEY       KEY_F1
+#endif
 #define CFG_CTS_GESTURE_REPORT_KEY
 #define CFG_CTS_GESTURE_KEYMAP  \
 	{{GESTURE_C, KEY_C,},       \
 	{GESTURE_W, KEY_W,},       \
 	{GESTURE_V, KEY_V,},       \
-	{GESTURE_D_TAP, KEY_F1,},  \
+	{GESTURE_D_TAP, CFG_CTS_GESTURE_D_TAP_KEY,},  \
 	{GESTURE_Z, KEY_Z,},       \
 	{GESTURE_M, KEY_M,},       \
 	{GESTURE_O, KEY_O,},       \

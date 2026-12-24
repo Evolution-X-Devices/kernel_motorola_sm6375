@@ -2573,10 +2573,44 @@ static ssize_t ic_ver_show(struct device *dev,
 			"Config ID: ", ts->cts_dev.fwdata.ddi_version ? ts->cts_dev.fwdata.ddi_version : ts->pdata->config_id);
 }
 
+#ifdef CTS_DOUBLE_TAP_CTRL
+/* gesture: 1 enables double tap to wake, 0 disables it */
+static ssize_t gesture_show(struct device *dev,
+		struct device_attribute *attr, char *buf)
+{
+	struct chipone_ts_data *ts = dev_get_drvdata(dev);
+
+	return scnprintf(buf, PAGE_SIZE, "%d\n",
+			cts_is_gesture_wakeup_enabled(&ts->cts_dev));
+}
+
+static ssize_t gesture_store(struct device *dev,
+		struct device_attribute *attr, const char *buf, size_t count)
+{
+	struct chipone_ts_data *ts = dev_get_drvdata(dev);
+	int value;
+
+	if (kstrtoint(buf, 10, &value))
+		return -EINVAL;
+
+	cts_lock_device(&ts->cts_dev);
+	if (value)
+		cts_enable_gesture_wakeup(&ts->cts_dev);
+	else
+		cts_disable_gesture_wakeup(&ts->cts_dev);
+	cts_unlock_device(&ts->cts_dev);
+
+	return count;
+}
+#endif
+
 static struct device_attribute touchscreen_attributes[] = {
 	__ATTR_RO(path),
 	__ATTR_RO(vendor),
 	__ATTR_RO(ic_ver),
+#ifdef CTS_DOUBLE_TAP_CTRL
+	__ATTR(gesture, S_IRUGO | S_IWUSR | S_IWGRP, gesture_show, gesture_store),
+#endif
 	__ATTR_NULL
 };
 
@@ -2624,6 +2658,11 @@ static int cts_fw_class_init(void *_data, bool create)
 			return error;
 		}
 
+#ifdef CTS_DOUBLE_TAP_CTRL
+		ts_class_dev = device_create(touchscreen_class, NULL,
+				     devno, data, "primary");
+		cts_info("Create device 'primary'");
+#else
 		if(NULL != data->cts_dev.hwdata->name) {
 			ts_class_dev = device_create(touchscreen_class, NULL,
 					     devno,
@@ -2635,6 +2674,7 @@ static int cts_fw_class_init(void *_data, bool create)
 					     data, "%s", CFG_CTS_CHIP_NAME);
 			cts_info("Create device '" CFG_CTS_CHIP_NAME "'");
 		}
+#endif
 		if (IS_ERR(ts_class_dev)) {
 			cts_err("Create device '" CFG_CTS_CHIP_NAME
 				"'failed %ld", PTR_ERR(ts_class_dev));

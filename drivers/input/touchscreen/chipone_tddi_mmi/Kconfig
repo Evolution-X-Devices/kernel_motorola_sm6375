@@ -15,3 +15,14 @@ config TOUCHSCREEN_CHIPONE_TDDI_ESD
 	  Say Y here if you want to have ESD Detection support.
 
 	  If unsure, say N.
+
+config TOUCHSCREEN_CHIPONE_TDDI_DOUBLE_TAP_CTRL
+	bool "Double tap control"
+	depends on TOUCHSCREEN_CHIPONE_TDDI
+	default n
+	help
+	  Say Y here if you want to enable gesture wakeup and control
+	  double tap to wake from userspace through the touchscreen
+	  gesture node.
+
+	  If unsure, say N.
