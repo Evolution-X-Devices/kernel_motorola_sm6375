@@ -1142,7 +1142,7 @@ static int dsi_panel_send_param_cmd(struct dsi_panel *panel,
 		panel_param->value = param_info->value;
 		DSI_INFO("(%d) is setting new value %d\n",
 			param_info->param_idx, param_info->value);
-		rc = len;
+		rc = 1;
 	}
 
 end:
