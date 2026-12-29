@@ -99,6 +99,7 @@
 		pinctrl-1 = <&ts_int_suspend &ts_reset_suspend>;
 		pinctrl-2 = <&pmx_ts_release>;
 		mmi,power-off-suspend;
+		goodix,gesture-wait-pm;
 		mmi,enable-gestures;
 		mmi,usb-charger-detection;
 	};
